@@ -279,6 +279,41 @@ const WARRIORS = [
   { id: "sentinel", name: "Solar Sentinel", type: "Brawler", rarity: "giant", element: "light", giant: "quest", armor: 70, hp: 15, dmg: 4, special: "SUNBURST", does: "Can't be blocked. Blinds for 3 seconds. 1 extra Damage.", fx: { unblock: 1, blind: 3, extra: 1, range: 220 } },
   { id: "overlord", name: "Umbra Overlord", type: "Brawler", rarity: "giant", element: "shadow", giant: "quest", armor: 60, hp: 16, dmg: 4, special: "ECLIPSE FIST", does: "Locks their special for 8 seconds and flips their controls for 3. 2 extra Damage.", fx: { lock: 8, reverse: 3, extra: 2, range: 160 } }
 ];
+const EVOLVES = {
+  gus: "Gigagear Gus",
+  clam: "Captain Clamshell",
+  rust: "Ironbucket",
+  bubble: "Bubblestorm",
+  coil: "Voltcoil Prime",
+  cub: "Cobblebear",
+  ink: "Inkstorm",
+  grizz: "Grizzlord",
+  ray: "Tsunami Ray",
+  vine: "Venombloom",
+  dusk: "Duskreaper",
+  spine: "Spinecannon",
+  crystal: "Crystalfang",
+  gorilla: "Megavoltagon",
+  puddle: "Puddlesurge",
+  gloom: "Gloomreaper",
+  halo: "Halowolf",
+  furnace: "Furnace Fury",
+  stormhawk: "Tempesthawk",
+  prism: "Rainbowpaw",
+  infernox: "Infernowrath",
+  voidwisp: "Voidphantom"
+};   // an Evolution Lab warrior turns into a new, stronger fighter (the old one is gone)
+const RARITY_UP = { common: "rare", rare: "epic", epic: "legendary" };
+Object.entries(EVOLVES).forEach(([id, name]) => {   // build the evolved fighters from the originals
+  const w = WARRIORS.find(x => x.id === id), rarity = RARITY_UP[w.rarity], cap = rarity === "legendary" ? 17 : 13;
+  let hp = w.hp, dmg = w.dmg;
+  if (hp + dmg < cap && dmg < 8) dmg++;
+  if (hp + dmg < cap && hp < 10) hp++;
+  const e = { ...w, id: "evo_" + id, name, rarity, hp, dmg, evoFrom: id, special: "SUPER " + w.special, does: w.does + " Evolved: 1 extra Damage." };
+  if (w.fx) e.fx = { ...w.fx, extra: (w.fx.extra || 0) + 1 };
+  if (w.look) e.look = "Evolved " + w.name + ": " + w.look;
+  WARRIORS.push(e);
+});
 const BY_ID = Object.fromEntries(WARRIORS.map(w => [w.id, w]));
 // Mega Breakers have two elements (element and element2): they get both perks and both sets of boosts work against them.
 const hasEl = (w, e) => w.element === e || w.element2 === e;
@@ -697,6 +732,11 @@ const DESIGN = {
   labbull: { head: "ox", body: "barrel", arms: "fists", legs: "stumps" },
   mirrorimp: { head: "cat", body: "slim", arms: "arms", legs: "legs", tail: "fox" }
 };
+Object.keys(EVOLVES).forEach(id => {   // evolved fighters: a bit bigger, one extra decoration, and a higher rarity trim
+  const d = DESIGN[id] || {}, have = d.deco || [];
+  FIGS["evo_" + id] = { ...FIGS[id], wide: +(FIGS[id].wide + 0.08).toFixed(2) };
+  DESIGN["evo_" + id] = { ...d, deco: [...have, ["crown", "halo", "gears"].find(x => !have.includes(x))] };
+});
 delete DESIGN.ashwing_; delete DESIGN.furnace_; delete DESIGN.infernox_;
 
 // Every warrior gets a chest emblem for its element, and rarer ones get extra shiny trim.
@@ -883,6 +923,8 @@ const ADV = [
   { id: "questmaster", icon: "\u{1F9ED}", name: "Quest Master", desc: "Finish every side quest.", coins: 600, tag: "QUEST" },
   { id: "eagle", icon: "\u{1F985}", name: "Eagle Eye", desc: "Find the hiding ghost in under 12 seconds.", coins: 40, tag: "QUEST" },
   { id: "collector", icon: "\u{1F4DA}", name: "Collector", desc: "Own 30 warriors.", warrior: "hoarder", tag: "COLLECT" },
+  { id: "evolve1", icon: "\u{1F9EC}", name: "Evolution!", desc: "Evolve a warrior in the Evolution Lab.", coins: 60, tag: "COLLECT", stat: "evolved", goal: 1 },
+  { id: "evolve5", icon: "\u{1F98B}", name: "Evolution Expert", desc: "Evolve 5 warriors.", coins: 150, tag: "COLLECT", stat: "evolved", goal: 5 },
   { id: "complete", icon: "\u{1F31F}", name: "Gotta Have 'Em All", desc: "Own every single warrior.", coins: 1000, tag: "COLLECT" },
   { id: "gambler", icon: "\u{1F3B0}", name: "Gambler", desc: "Open 10 disks.", stat: "disks", goal: 10, coins: 60, tag: "SHOP" },
   { id: "luckyday", icon: "\u{1F340}", name: "Lucky Day", desc: "Get a Legendary warrior from a Mystery or Gold Disk.", coins: 100, tag: "SHOP" },
@@ -935,7 +977,7 @@ function checkState() {
     for (let i = 1; i <= rankIdx(); i++) award("rank_" + RANKS[i]);
     if (save.coins >= 1000) award("piggy");
     if (save.owned.length >= 30) award("collector");
-    if (save.owned.length >= WARRIORS.length) award("complete");
+    if (WARRIORS.filter(w => !w.evoFrom).every(w => save.owned.includes(w.id) || save.owned.includes("evo_" + w.id))) award("complete");
     if (WARRIORS.filter(w => w.giant).every(w => save.owned.includes(w.id))) award("giantfan");
     if (QUESTS.every(q => save.quests[q.id])) award("questmaster");
     if (ADV.filter(a => a.silly && a.id !== "quacker" && save.adv[a.id]).length >= 5) award("quacker");
@@ -948,6 +990,8 @@ function fightEnd(won) {
   if (mode === "cpu" && F.winner >= 0) { const before = cpuLevel(); save.skill = Math.max(0, Math.min(12, save.skill + (won ? (F.lost0 === 0 ? 2 : 1) : -1))); F.skillMsg = cpuLevel() > before ? "up" : cpuLevel() < before ? "down" : ""; }
   if (won && (mode === "cpu" || mode === "giant")) {   // Giant Mode progress: Arena wins with them on your team
     save.stats.teamWins = save.stats.teamWins || {};
+    save.stats.evoWins = save.stats.evoWins || {};
+    for (const t of F.teams[0]) if (EVOLVES[t.w.id]) save.stats.evoWins[t.w.id] = (save.stats.evoWins[t.w.id] || 0) + 1;   // counts towards evolving
     for (const t of F.teams[0]) if (GIANT_FORMS[t.w.id]) { const id = t.w.id; save.stats.teamWins[id] = (save.stats.teamWins[id] || 0) + 1; if (save.stats.teamWins[id] === GM_WINS) award("gm_" + id); }
   }
   if (mode === "2p") { award("tagteam"); return; }
@@ -1216,7 +1260,7 @@ function applyShopSearch() {
 function shopScreen(note = "") {
   const y = ov.scrollTop;
   overlay(`<h2 style="color:var(--legend)">BRAWL MART</h2>
-    <div class="bank"><span class="coinchip"></span><b>${save.coins}</b> coins · ${save.owned.length}/${WARRIORS.length} warriors · ${save.wins} wins</div>
+    <div class="bank"><span class="coinchip"></span><b>${save.coins}</b> coins · ${save.owned.length}/${WARRIORS.filter(w => !w.evoFrom).length} warriors · ${save.wins} wins</div>
     <div class="bank">${rankLine()}</div>
     <div class="doors">
       <button class="door arena-door" id="arena"><b>ENTER THE ARENA</b><span>Fight to win coins</span></button>
@@ -1230,7 +1274,7 @@ function shopScreen(note = "") {
     <p class="sub" id="nores" hidden>No warriors match that search.</p>
     ${["common", "rare", "epic", "legendary", "giant"].map(r => `
       <div class="sec"><h2 class="shelf" style="color:${RARITY_COLOR[r]}">${r === "giant" ? "Giants (not for sale)" : r[0].toUpperCase() + r.slice(1) + " warriors"}</h2>${r === "giant" ? `<p class="sub">Giants wear armour you must smash off first. Win them in the Giant Hunt (Arena), in Side Quests, or find them in a Giant Disk.</p>` : ""}
-      <div class="grid">${WARRIORS.filter(w => w.rarity === r).map(w => { const own = save.owned.includes(w.id);
+      <div class="grid">${WARRIORS.filter(w => w.rarity === r && !w.evoFrom).map(w => { const own = save.owned.includes(w.id);
         const find = `${w.name} ${w.rarity} ${w.type} ${elName(w)} ${w.special} ${w.does} ${boostText(w.id)} ${own ? "owned" : "locked"}`.toLowerCase().replace(/"/g, "");
         return `<div class="shopitem" data-s="${find}" ${boostData(w.id)}>${cardHTML(w)}${w.giant ? `<button class="btn alt" disabled>${own ? "Owned" : w.giant === "arena" ? "Win it in the Arena" : "Win it in a Side Quest"}</button>` : `<button class="btn ${own || !rankOK(w) ? "alt" : ""}" data-buy="${w.id}" ${own || !rankOK(w) ? "disabled" : ""}>${own ? "Owned" : !rankOK(w) ? `\u{1F512} Needs ${w.rarity[0].toUpperCase() + w.rarity.slice(1)} rank` : `Buy · ${priceOf(w)}`}</button>`}</div>`; }).join("")}</div></div>`).join("")}`);
   const box = document.getElementById("wsearch");
@@ -1268,7 +1312,7 @@ function buy(w) {
 let BG_CAST = null, BG_BITS = null;
 function drawBackdrop() {
   if (!BG_CAST) {
-    const pool = WARRIORS.filter(w => !w.quest), els = Object.keys(ELEMENTS);
+    const pool = WARRIORS.filter(w => !w.quest && !w.evoFrom), els = Object.keys(ELEMENTS);
     BG_CAST = Array.from({ length: 9 }, (_, i) => ({ id: pool[Math.floor(Math.random() * pool.length)].id, off: i * 170, bob: Math.random() * 6 }));
     BG_BITS = Array.from({ length: 40 }, () => ({ x: Math.random() * 1600, y: Math.random() * H, v: 0.25 + Math.random() * 0.7, c: ELEMENTS[els[Math.floor(Math.random() * 6)]].color, s: 2 + Math.random() * 4 }));
   }
@@ -1314,7 +1358,7 @@ function openDisk(kind = "basic") {
   const d = DISKS[kind];
   let rarity = rollRarity(d.odds);
   if (rarity !== "giant" && RANKS.indexOf(rarity) > rankIdx()) rarity = RANKS[rankIdx()];   // disks only give warriors up to your rank
-  const pool = WARRIORS.filter(w => w.rarity === rarity);
+  const pool = WARRIORS.filter(w => w.rarity === rarity && !w.evoFrom);
   const w = pool[Math.floor(Math.random() * pool.length)];
   const dupe = save.owned.includes(w.id);
   bump("disks"); bump("spent", d.price);
@@ -1470,7 +1514,7 @@ function arenaScreen() {
 // Enemy teams get rarer warriors as you win more.
 function cpuTeam(lv, size) {
   const allowed = lv < 3 ? ["common"] : lv < 6 ? ["common", "rare"] : lv < 9 ? ["common", "rare", "epic"] : ["common", "rare", "epic", "legendary"];
-  const pool = WARRIORS.filter(w => allowed.includes(w.rarity) && !w.starter || lv < 1 && w.starter);
+  const pool = WARRIORS.filter(w => allowed.includes(w.rarity) && !w.starter && !w.evoFrom || lv < 1 && w.starter);
   const team = [];
   let tries = 0;
   while (team.length < size) { const w = pool[Math.floor(Math.random() * pool.length)]; if (team.includes(w.id)) continue; if (team.reduce((n, id) => n + ptsBase(BY_ID[id]), 0) + ptsBase(w) + 4 * (size - team.length - 1) > POINTS_CAP && tries++ < 300) continue; team.push(w.id); }   // the computer follows the 15 point rule too (and leaves room for the rest of its team)
@@ -1483,7 +1527,7 @@ function twoPlayerPick(p1, who, p2 = [], note = "") {
     <div class="topbar"><div class="row"><button class="btn alt" id="back">Back</button><button class="btn" id="ok" ${mine.length ? "" : "disabled"}>${who === 1 ? "Player 2's turn" : "FIGHT!"}</button></div></div>
     <p class="sub note">${note}</p>
     ${pickSearchHTML()}
-    <div class="grid">${WARRIORS.filter(w => !(w.quest || w.giant) || save.owned.includes(w.id)).map(w => { const i = mine.indexOf(w.id);
+    <div class="grid">${WARRIORS.filter(w => !(w.quest || w.giant || w.evoFrom) || save.owned.includes(w.id)).map(w => { const i = mine.indexOf(w.id);
       return `<button class="pick ${i < 0 && teamRule(mine, w.id) ? "off" : ""}" data-id="${w.id}" data-s="${pickFind(w, i >= 0 ? "picked" : "")}" ${boostData(w.id)}>${i >= 0 ? `<span class="badge">${i + 1}</span>` : ""}${cardHTML(w)}</button>`; }).join("")}</div>`);
   wirePickSearch();
   ov.querySelectorAll(".pick").forEach(b => b.onclick = () => {
@@ -1935,9 +1979,9 @@ function results() {
   if (cpu) {
     const won = F.winner === 0;
     earned = won ? 12 + F.opts.level * 3 + F.kos[0] * 3 : 3 + F.kos[0];
-    save.coins += earned; if (won) save.wins++; persist();
+    save.coins += earned; if (won) { save.wins++; save.candy = (save.candy || 0) + 1; } persist();
     title = won ? "YOU WIN!" : F.winner < 0 ? "DRAW!" : "YOU LOST";
-    sub = (won ? "Next time the computer will be tougher." : "Try a different team order, or block more!") + (F.skillMsg === "up" ? ` Level up! Now level ${cpuLevel() + 1}.` : F.skillMsg === "down" ? ` The computer will go a bit easier: level ${cpuLevel() + 1}.` : "");
+    sub = (won ? "Next time the computer will be tougher." : "Try a different team order, or block more!") + (F.skillMsg === "up" ? ` Level up! Now level ${cpuLevel() + 1}.` : F.skillMsg === "down" ? ` The computer will go a bit easier: level ${cpuLevel() + 1}.` : "") + (won ? " You got a candy \u{1F36C} for the Evolution Lab!" : "");
   } else title = F.winner < 0 ? "DRAW!" : `PLAYER ${F.winner + 1} WINS!`;
   Sound.music(null);
   if (cpu ? F.winner === 0 : F.winner >= 0) { Sound.win(); confetti(); } else Sound.lose();
@@ -2447,6 +2491,7 @@ function introThen(q, text, go) {
 function finishQuest(id) {
   const q = QUESTS.find(x => x.id === id), first = !save.quests[id];
   const coins = first ? q.reward.coins : cr(["FIGHT", "BOSS", "GIANT"].includes(q.kind) ? 15 : 10);
+  if (first) save.candy = (save.candy || 0) + 2;
   let w = null;
   if (first) {
     save.quests[id] = true; bump("quests");
@@ -2455,7 +2500,7 @@ function finishQuest(id) {
   save.coins += coins; persist();
   Sound.music(null); Sound.win(); scene = "menu";
   confetti(w ? ["#ff5ad8", "#ffffff", "#ffc93c"] : undefined, w ? 200 : 120);
-  overlay(`<h1 style="font-size:clamp(28px,5vw,56px)">QUEST COMPLETE!</h1><div class="toast" style="color:#ffc93c">+${coins} coins</div>
+  overlay(`<h1 style="font-size:clamp(28px,5vw,56px)">QUEST COMPLETE!</h1><div class="toast" style="color:#ffc93c">+${coins} coins${first ? " and 2 candies \u{1F36C}" : ""}</div>
     ${w ? `<div class="toast" style="color:var(--special)">NEW SPECIAL WARRIOR!</div>${cardHTML(w, "big reveal")}` : ""}
     <div class="row"><button class="btn" id="ok">More quests</button><button class="btn alt" id="shop">Back to the market</button></div>`);
   document.getElementById("ok").onclick = () => { Sound.music("shop"); questScreen(); };
@@ -2532,7 +2577,7 @@ function quizGame(id, icon, title, set) {
   };
   show();
 }
-const fightWith = (el) => { const pool = WARRIORS.filter(w => w.element === el && !w.element2 && !w.quest && !w.giant && !w.bomb && !w.starter); const out = []; while (out.length < 3 && out.length < pool.length) { const w = pool[Math.floor(Math.random() * pool.length)]; if (!out.includes(w.id)) out.push(w.id); } return out; };
+const fightWith = (el) => { const pool = WARRIORS.filter(w => w.element === el && !w.element2 && !w.quest && !w.giant && !w.bomb && !w.starter && !w.evoFrom); const out = []; while (out.length < 3 && out.length < pool.length) { const w = pool[Math.floor(Math.random() * pool.length)]; if (!out.includes(w.id)) out.push(w.id); } return out; };
 
 // ----- riddle chest (no fighting, just thinking) -----
 const RIDDLES = [
@@ -2883,6 +2928,57 @@ function drawDash() {
 // The shop is now a market street you can walk around in with your lead warrior (WASD or the arrow keys).
 // Walk up to a stall and press E to use it. Street brawlers wander about: walk up and press E to challenge one.
 let Mk = null;
+// ===================== EVOLUTION LAB =====================
+// Feed a warrior candies to reach Level 5, win Arena fights with it, pay coins, and it evolves into a new, stronger fighter.
+const EVO_WINS = 10, EVO_MAX_LV = 5, CANDY_PRICE = 30, EVO_COST = { rare: 150, epic: 250, legendary: 400 };
+const lvOf = id => (save.lv && save.lv[id]) || 1;
+const evoWinsOf = id => (save.stats.evoWins && save.stats.evoWins[id]) || 0;
+function evoLab(note = "") {
+  const mine = save.owned.filter(id => EVOLVES[id]), candy = save.candy || 0;
+  const row = id => {
+    const w = BY_ID[id], e = BY_ID["evo_" + id], lv = lvOf(id), wins = Math.min(EVO_WINS, evoWinsOf(id)), cost = EVO_COST[e.rarity];
+    const ok = (yes, text) => `<div style="color:${yes ? "#7dff9a" : "#ffb3b3"}">${yes ? "✅" : "⬜"} ${text}</div>`;
+    const ready = lv >= EVO_MAX_LV && wins >= EVO_WINS && save.coins >= cost;
+    return `<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;background:#1a1730;border:1px solid #fff2;border-radius:16px;padding:12px;margin:10px 0">
+      <div style="width:200px">${cardHTML(w)}</div><div style="font-size:42px">➡️</div><div style="width:200px">${cardHTML(e)}</div>
+      <div style="min-width:230px;text-align:left"><b>${w.name} ➡️ ${e.name}</b>
+        ${ok(lv >= EVO_MAX_LV, `Level ${lv} / ${EVO_MAX_LV} ${"★".repeat(lv)}${"☆".repeat(EVO_MAX_LV - lv)}`)}
+        ${ok(wins >= EVO_WINS, `Arena wins with it: ${wins} / ${EVO_WINS}`)}
+        ${ok(save.coins >= cost, `${cost} coins`)}
+        <div class="row" style="margin-top:8px"><button class="btn alt" data-candy="${id}" ${lv >= EVO_MAX_LV || !candy ? "disabled" : ""}>${lv >= EVO_MAX_LV ? "MAX LEVEL" : `Feed a candy \u{1F36C}`}</button><button class="btn" data-evo="${id}" ${ready ? "" : "disabled"}>EVOLVE!</button></div></div></div>`;
+  };
+  overlay(`<h2>\u{1F9EC} Evolution Lab</h2><p class="sub">To evolve, a warrior needs <b>Level ${EVO_MAX_LV}</b> (feed it candies), <b>${EVO_WINS} Arena wins</b> and some coins. It turns into a brand new, stronger fighter and the old one is gone. About half of the warriors can evolve.</p>
+    <div class="topbar"><div class="row"><button class="btn alt" id="mkt">\u{1F6B6} Back to the market</button><button class="btn" id="buy" ${save.coins >= CANDY_PRICE ? "" : "disabled"}>Buy a candy \u{1F36C} (${CANDY_PRICE} coins)</button></div></div>
+    <div class="bank"><span class="coinchip"></span><b>${save.coins}</b> coins · \u{1F36C} <b>${candy}</b> candies</div>
+    <p class="sub note">${note}</p>
+    ${mine.length ? mine.map(row).join("") : `<p class="sub">None of your warriors can evolve yet. Only some warriors can: win Arena fights, collect more, and check back!</p>`}`);
+  document.getElementById("mkt").onclick = () => enterMarket();
+  document.getElementById("buy").onclick = () => { if (save.coins < CANDY_PRICE) return; save.coins -= CANDY_PRICE; save.candy = candy + 1; persist(); Sound.coin && Sound.coin(); evoLab("You bought a candy \u{1F36C}"); };
+  ov.querySelectorAll("[data-candy]").forEach(b => b.onclick = () => {
+    const id = b.dataset.candy; if ((save.candy || 0) < 1 || lvOf(id) >= EVO_MAX_LV) return;
+    save.candy--; save.lv = save.lv || {}; save.lv[id] = lvOf(id) + 1; persist();
+    const y = ov.scrollTop; evoLab(`${BY_ID[id].name} is now Level ${lvOf(id)}!`); ov.scrollTop = y;
+  });
+  ov.querySelectorAll("[data-evo]").forEach(b => b.onclick = () => doEvolve(b.dataset.evo));
+}
+function doEvolve(id) {
+  const w = BY_ID[id], e = BY_ID["evo_" + id], cost = EVO_COST[e.rarity];
+  if (lvOf(id) < EVO_MAX_LV || evoWinsOf(id) < EVO_WINS || save.coins < cost || !save.owned.includes(id)) return;
+  save.coins -= cost;
+  save.owned = save.owned.map(x => x === id ? e.id : x);
+  save.team = save.team.map(x => x === id ? e.id : x);
+  save.boosts[e.id] = (save.boosts[id] || []).map(b => ({ ...b }));   // it keeps its boosts
+  if (save.giantMode) delete save.giantMode[id];
+  const wanted = save.team.slice(); fixTeam(); bump("evolved");
+  const dropped = wanted.filter(x => !save.team.includes(x));   // anyone who no longer fits under the 15 point limit
+  persist(); Sound.music(null); Sound.win(); confetti(["#ffffff", "#ffc93c", "#ff5ad8"], 220);
+  overlay(`<h1 style="font-size:clamp(28px,5vw,56px)">EVOLVED!</h1><div class="toast" style="color:#ffc93c">${w.name} became ${e.name}!</div>
+    ${cardHTML(e, "big reveal")}
+    ${dropped.length ? `<p class="sub note">${e.name} is worth ${ptsBase(e)} points, so ${dropped.map(x => BY_ID[x].name).join(" and ")} moved to the bench to keep your team under ${POINTS_CAP} points. Change your team in the Team Tent.</p>` : ""}
+    <div class="row"><button class="btn" id="ok">Evolution Lab</button><button class="btn alt" id="mkt">\u{1F6B6} Back to the market</button></div>`);
+  document.getElementById("ok").onclick = () => { Sound.music("shop"); evoLab(); };
+  document.getElementById("mkt").onclick = () => { Sound.music("shop"); enterMarket(); };
+}
 const MK_STALLS = [
   { id: "warriors", icon: "\u{1F9F8}", name: "WARRIOR STALL", c1: "#ff6a3d", c2: "#ffe2c8", row: 0, go: () => shopScreen() },
   { id: "disks", icon: "\u{1F4BF}", name: "DISK STALL", c1: "#b45cff", c2: "#f0dcff", row: 0, go: () => diskStall() },
@@ -2890,7 +2986,8 @@ const MK_STALLS = [
   { id: "arena", icon: "\u{1F3DF}️", name: "ARENA GATE", c1: "#ff4d6a", c2: "#ffd8de", row: 0, go: () => arenaScreen() },
   { id: "team", icon: "\u{1F465}", name: "TEAM TENT", c1: "#2fd3ff", c2: "#d6f6ff", row: 1, go: () => teamScreen() },
   { id: "trophies", icon: "\u{1F3C6}", name: "TROPHY STAND", c1: "#ffc93c", c2: "#fff0c0", row: 1, go: () => advScreen() },
-  { id: "elements", icon: "\u{1F4D6}", name: "ELEMENT LIBRARY", c1: "#9be22d", c2: "#e8ffc0", row: 1, go: () => elementsScreen() }
+  { id: "elements", icon: "\u{1F4D6}", name: "ELEMENT LIBRARY", c1: "#9be22d", c2: "#e8ffc0", row: 1, go: () => elementsScreen() },
+  { id: "evolve", icon: "\u{1F9EC}", name: "EVOLUTION LAB", c1: "#ff9a3c", c2: "#ffe6c8", row: 1, go: () => evoLab() }
 ];
 function stallRect(s) {
   const same = MK_STALLS.filter(t => t.row === s.row), i = same.indexOf(s), sp = (W - 80) / same.length, w = Math.min(190, sp - 26);
