@@ -3039,31 +3039,39 @@ const lvOf = id => (save.lv && save.lv[id]) || 1;
 const evoWinsOf = id => (save.stats.evoWins && save.stats.evoWins[id]) || 0;
 const winsNeed = id => id.startsWith("evo_") ? 15 : 10;
 const evoCost = id => (id.startsWith("evo_") ? EVO_COST2 : EVO_COST)[BY_ID[NEXT_EVO[id]].rarity];
+const progress = id => (lvOf(id) / EVO_MAX_LV + Math.min(1, evoWinsOf(id) / winsNeed(id))) / 2 + (lvOf(id) >= EVO_MAX_LV && evoWinsOf(id) >= winsNeed(id) && save.coins >= evoCost(id) ? 1 : 0);   // ready fighters go to the top
 function evoLab(note = "") {
   const mine = save.owned.filter(id => NEXT_EVO[id]), candy = save.candy || 0;
   const row = id => {
     const w = BY_ID[id], e = BY_ID[NEXT_EVO[id]], lv = lvOf(id), need = winsNeed(id), wins = Math.min(need, evoWinsOf(id)), cost = evoCost(id);
     const ok = (yes, text) => `<div style="color:${yes ? "#7dff9a" : "#ffb3b3"}">${yes ? "✅" : "⬜"} ${text}</div>`;
     const ready = lv >= EVO_MAX_LV && wins >= need && save.coins >= cost;
+    const lvNeed = EVO_MAX_LV - lv, missing = Math.max(0, lvNeed - candy), buyCost = missing * CANDY_PRICE;   // one tap: buys any candies it is short of, then feeds them
     return `<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;background:#1a1730;border:1px solid #fff2;border-radius:16px;padding:12px;margin:10px 0">
       <div style="width:200px">${cardHTML(w)}</div><div style="font-size:42px">➡️</div><div style="width:200px">${cardHTML(e)}</div>
       <div style="min-width:230px;text-align:left"><b>${w.name} ➡️ ${e.name}</b>${id.startsWith("evo_") ? `<div style="color:#ffc93c">⭐ Second evolution!</div>` : ""}
         ${ok(lv >= EVO_MAX_LV, `Level ${lv} / ${EVO_MAX_LV} ${"★".repeat(lv)}${"☆".repeat(EVO_MAX_LV - lv)}`)}
         ${ok(wins >= need, `Arena wins with it: ${wins} / ${need}`)}
         ${ok(save.coins >= cost, `${cost} coins`)}
-        <div class="row" style="margin-top:8px"><button class="btn alt" data-candy="${id}" ${lv >= EVO_MAX_LV || !candy ? "disabled" : ""}>${lv >= EVO_MAX_LV ? "MAX LEVEL" : `Feed a candy \u{1F36C}`}</button><button class="btn" data-evo="${id}" ${ready ? "" : "disabled"}>EVOLVE!</button></div></div></div>`;
+        <div class="row" style="margin-top:8px">${lv >= EVO_MAX_LV ? `<button class="btn alt" disabled>MAX LEVEL \u2705</button>` : `<button class="btn alt" data-up="${id}" ${save.coins >= buyCost ? "" : "disabled"}>${buyCost ? `Buy ${missing} \u{1F36C} and level up (${buyCost} coins)` : `Feed ${lvNeed} \u{1F36C} to reach Level ${EVO_MAX_LV}`}</button><button class="btn alt" data-candy="${id}" ${candy ? "" : "disabled"}>Feed 1 \u{1F36C}</button>`}<button class="btn" data-evo="${id}" ${ready ? "" : "disabled"}>EVOLVE!</button></div></div></div>`;
   };
   overlay(`<h2>\u{1F9EC} Evolution Lab</h2><p class="sub">To evolve, a warrior needs <b>Level ${EVO_MAX_LV}</b> (feed it candies), <b>10 Arena wins</b> and some coins. It turns into a brand new, stronger fighter and the old one is gone. About half of the warriors can evolve, and 1 in 4 can evolve a <b>second time</b> (15 wins and more coins).</p>
     <div class="topbar"><div class="row"><button class="btn alt" id="mkt">\u{1F6B6} Back to the market</button><button class="btn" id="buy" ${save.coins >= CANDY_PRICE ? "" : "disabled"}>Buy a candy \u{1F36C} (${CANDY_PRICE} coins)</button></div></div>
     <div class="bank"><span class="coinchip"></span><b>${save.coins}</b> coins · \u{1F36C} <b>${candy}</b> candies</div>
     <p class="sub note">${note}</p>
-    ${mine.length ? mine.map(row).join("") : `<p class="sub">None of your warriors can evolve yet. Only some warriors can: win Arena fights, collect more, and check back!</p>`}`);
+    ${mine.length ? mine.slice().sort((a, b) => progress(b) - progress(a)).map(row).join("") : `<p class="sub">None of your warriors can evolve yet. Only some warriors can: win Arena fights, collect more, and check back!</p>`}`);
   document.getElementById("mkt").onclick = () => enterMarket();
-  document.getElementById("buy").onclick = () => { if (save.coins < CANDY_PRICE) return; save.coins -= CANDY_PRICE; save.candy = candy + 1; persist(); Sound.coin && Sound.coin(); evoLab("You bought a candy \u{1F36C}"); };
+  document.getElementById("buy").onclick = () => { if (save.coins < CANDY_PRICE) return; save.coins -= CANDY_PRICE; save.candy = candy + 1; persist(); Sound.coin && Sound.coin(); const y = ov.scrollTop; evoLab("You bought a candy \u{1F36C}"); ov.scrollTop = y; };
   ov.querySelectorAll("[data-candy]").forEach(b => b.onclick = () => {
     const id = b.dataset.candy; if ((save.candy || 0) < 1 || lvOf(id) >= EVO_MAX_LV) return;
     save.candy--; save.lv = save.lv || {}; save.lv[id] = lvOf(id) + 1; persist();
     const y = ov.scrollTop; evoLab(`${BY_ID[id].name} is now Level ${lvOf(id)}!`); ov.scrollTop = y;
+  });
+  ov.querySelectorAll("[data-up]").forEach(b => b.onclick = () => {   // buy what is missing and feed up to Level 5
+    const id = b.dataset.up, need = EVO_MAX_LV - lvOf(id), short = Math.max(0, need - (save.candy || 0));
+    if (need < 1 || save.coins < short * CANDY_PRICE) return;
+    save.coins -= short * CANDY_PRICE; save.candy = (save.candy || 0) + short - need; save.lv = save.lv || {}; save.lv[id] = EVO_MAX_LV; persist();
+    const y = ov.scrollTop; evoLab(`${BY_ID[id].name} is now Level ${EVO_MAX_LV}!`); ov.scrollTop = y;
   });
   ov.querySelectorAll("[data-evo]").forEach(b => b.onclick = () => doEvolve(b.dataset.evo));
 }
