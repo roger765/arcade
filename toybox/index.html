@@ -3059,7 +3059,8 @@ function evoLab(note = "") {
     <div class="topbar"><div class="row"><button class="btn alt" id="mkt">\u{1F6B6} Back to the market</button><button class="btn" id="buy" ${save.coins >= CANDY_PRICE ? "" : "disabled"}>Buy a candy \u{1F36C} (${CANDY_PRICE} coins)</button></div></div>
     <div class="bank"><span class="coinchip"></span><b>${save.coins}</b> coins · \u{1F36C} <b>${candy}</b> candies</div>
     <p class="sub note">${note}</p>
-    ${mine.length ? mine.slice().sort((a, b) => progress(b) - progress(a)).map(row).join("") : `<p class="sub">None of your warriors can evolve yet. Only some warriors can: win Arena fights, collect more, and check back!</p>`}`);
+    ${mine.length ? mine.slice().sort((a, b) => progress(b) - progress(a)).map(row).join("") : `<p class="sub note">None of your warriors can evolve yet. Only these ones can. Get one from the Warrior Stall or the Disk Stall, then come back!</p>`}
+    ${(() => { const others = Object.keys(EVOLVES).filter(id => !save.owned.includes(id) && !save.owned.includes("evo_" + id) && !save.owned.includes("evo2_" + id)); return others.length ? `<h2 style="margin-top:14px">${mine.length ? "More warriors that can evolve" : "Warriors that can evolve"}</h2><p class="sub">You don't have these yet. Each one turns into ${"a stronger new fighter"} (Level 5, 10 Arena wins and coins).</p><div class="grid">${others.map(id => cardHTML(BY_ID[id])).join("")}</div>` : ""; })()}`);
   document.getElementById("mkt").onclick = () => enterMarket();
   document.getElementById("buy").onclick = () => { if (save.coins < CANDY_PRICE) return; save.coins -= CANDY_PRICE; save.candy = candy + 1; persist(); Sound.coin && Sound.coin(); const y = ov.scrollTop; evoLab("You bought a candy \u{1F36C}"); ov.scrollTop = y; };
   ov.querySelectorAll("[data-candy]").forEach(b => b.onclick = () => {
