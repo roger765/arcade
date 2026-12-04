@@ -796,12 +796,12 @@ const DESIGN = {
 Object.keys(EVOLVES).forEach(id => {   // evolved fighters: a bit bigger, one extra decoration, and a higher rarity trim
   const d = DESIGN[id] || {}, have = d.deco || [];
   FIGS["evo_" + id] = { ...FIGS[id], wide: +(FIGS[id].wide + 0.08).toFixed(2) };
-  DESIGN["evo_" + id] = { ...d, deco: [...have, ["crown", "halo", "gears"].find(x => !have.includes(x))] };
+  DESIGN["evo_" + id] = { ...d, deco: have };   // the evolution kit (wings, horns, spikes, gems) is drawn by figure()
 });
 Object.keys(EVOLVES3).forEach(id => {   // third stage: bigger again and one more decoration
   const d = DESIGN["evo_" + id], have = d.deco || [];
   FIGS["evo2_" + id] = { ...FIGS["evo_" + id], wide: +(FIGS["evo_" + id].wide + 0.1).toFixed(2) };
-  DESIGN["evo2_" + id] = { ...d, deco: [...have, ["crown", "halo", "gears"].find(x => !have.includes(x))].filter(Boolean) };
+  DESIGN["evo2_" + id] = { ...d, deco: have };
 });
 delete DESIGN.ashwing_; delete DESIGN.furnace_; delete DESIGN.infernox_;
 
@@ -836,20 +836,53 @@ function armorSVG(accent) {
   const piece = A => A.parts.map(d => `<path d="${d}" fill="url(#stl)" stroke="#232c47" stroke-width="2" stroke-linejoin="round"/>`).join("") + (A.trim ? `<path d="${A.trim}" fill="${accent}" stroke="#232c47" stroke-width="1.5"/>` : "") + (A.lines || []).map(d => `<path d="${d}" fill="none" stroke="#ffffff88" stroke-width="1.2"/>`).join("") + (A.gem ? `<circle cx="${A.gem[0]}" cy="${A.gem[1]}" r="${A.gem[2]}" fill="${accent}" stroke="#fff" stroke-width="1.5"/>` : "") + A.rivets.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#dfe6f5" stroke="#232c47" stroke-width=".8"/>`).join("");
   return `<defs><linearGradient id="stl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f5fc"/><stop offset=".45" stop-color="#aab7d0"/><stop offset="1" stop-color="#5d6a86"/></linearGradient></defs>` + piece(ARM_SHAPES.shL) + piece(ARM_SHAPES.shR) + piece(ARM_SHAPES.chest) + piece(ARM_SHAPES.helm);
 }
+const mixHex = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, "0")).join("");
+// Evolved fighters (evo_ = stage 2, evo2_ = stage 3) get an element-coloured palette, glowing aura, element wings, horns, shoulder spikes, a chest gem and a belt. Stage 3 adds bigger wings, a crown of light, an energy ring and floating orbs.
+const wingShape = (el, d, cx, ec, hi, dk) => {
+  const X = x => cx + d * x;
+  if (el === "fire") return pth(`M${X(12)} 64 q${d * 48} -46 ${d * 52} 6 q${d * -9} -3 ${d * -12} 7 q${d * 8} 12 ${d * -6} 22 q${d * -8} -9 ${d * -34} -6z`, ec) + pth(`M${X(16)} 68 q${d * 28} -26 ${d * 36} 4 q${d * -8} 2 ${d * -10} 8 q${d * -10} -6 ${d * -26} -4z`, hi, NO);
+  if (el === "water") return pth(`M${X(12)} 62 q${d * 30} -30 ${d * 54} -4 q${d * -14} 8 ${d * -18} 20 q${d * 8} 4 ${d * 10} 14 q${d * -20} -8 ${d * -46} 0z`, ec) + line(`M${X(18)} 66 q${d * 22} -16 ${d * 34} -6`, hi, 2) + line(`M${X(20)} 74 q${d * 18} -10 ${d * 30} -4`, hi, 2);
+  if (el === "lightning") return poly([[X(12), 58], [X(40), 30], [X(34), 52], [X(62), 44], [X(36), 74], [X(42), 78], [X(14), 94]], ec) + poly([[X(16), 62], [X(38), 42], [X(34), 58], [X(48), 54], [X(30), 74]], hi, NO);
+  if (el === "earth") return [0, 1, 2].map(i => poly([[X(12 + i * 4), 66 + i * 10], [X(56 - i * 8), 38 + i * 18], [X(34 - i * 4), 82 + i * 8]], i % 2 ? hi : ec)).join("");
+  if (el === "light") return [0, 1, 2, 3].map(i => pth(`M${X(12)} ${60 + i * 6} q${d * (46 - i * 4)} ${-16 + i * 6} ${d * (50 - i * 8)} ${14 + i * 4} q${d * -24} 0 ${d * (-50 + i * 8)} -2z`, i % 2 ? "#ffffff" : hi)).join("");
+  return pth(`M${X(12)} 58 l${d * 50} -22 l${d * -4} 30 l${d * -10} 6 l${d * -2} 24 l${d * -12} -10 l${d * -10} 4z`, dk) + line(`M${X(14)} 62 l${d * 34} -10`, ec, 2) + line(`M${X(16)} 72 l${d * 26} -6`, ec, 2);
+};
+function evoKit(k, stage, el, P) {
+  const ec = ELEMENTS[el].color, hi = mixHex(ec, "#ffffff", 0.55), dk = shade(ec, 0.4), cx = P.cx, sw = P.sw, tw = P.tw, big = stage === 3;
+  const gid = "evg_" + k;
+  const aura = `<defs><radialGradient id="${gid}" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="${ec}" stop-opacity="${big ? .7 : .5}"/><stop offset=".65" stop-color="${ec}" stop-opacity="${big ? .35 : .22}"/><stop offset="1" stop-color="${ec}" stop-opacity="0"/></radialGradient></defs>` + `<ellipse cx="${cx}" cy="88" rx="${big ? 60 : 54}" ry="${big ? 74 : 68}" fill="url(#${gid})"/>`;
+  const wings = [-1, 1].map(d => big
+    ? `<g transform="translate(${cx} 64) scale(1.28) translate(${-cx} -64)">${wingShape(el, d, cx, ec, hi, dk)}</g><g transform="translate(${cx} 100) rotate(${d * 24}) scale(.8) translate(${-cx} -100)" opacity=".9">${wingShape(el, d, cx, ec, hi, dk)}</g>`
+    : wingShape(el, d, cx, ec, hi, dk)).join("");
+  const horns = [-1, 1].map(d => poly([[cx + d * 14, 21], [cx + d * (big ? 28 : 24), big ? -2 : 3], [cx + d * 6, 15]], hi)).join("");
+  const spikes = [-1, 1].map(d => poly([[cx + d * (sw / 2 + 8), 62], [cx + d * (sw / 2 + (big ? 26 : 20)), big ? 32 : 40], [cx + d * (sw / 2 - 6), 56]], hi) + (big ? poly([[cx + d * (sw / 2 + 4), 70], [cx + d * (sw / 2 + 24), 56], [cx + d * (sw / 2 - 8), 62]], ec) : "")).join("");
+  const gem = (x, y, r) => poly([[x, y - r], [x + r * .8, y], [x, y + r * 1.2], [x - r * .8, y]], ec) + `<path d="M${x} ${y - r} l${r * .5} ${r * .9} l${-r * .5} ${r * .9}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8"/>`;
+  const belt = rect(cx - tw / 2 - 1, 104, tw + 2, 7, 3, dk) + gem(cx, 107.5, 4.2);
+  let out = gem(cx, 62, big ? 6 : 5) + belt + spikes + horns;
+  if (big) {
+    const rays = [-50, -25, 0, 25, 50].map(a => { const r = a * Math.PI / 180; return line(`M${cx + Math.sin(r) * 10} ${16 - Math.cos(r) * 4} L${cx + Math.sin(r) * 34} ${12 - Math.cos(r) * 26}`, "#fff6a0", 2.4); }).join("");
+    const orbs = [[12, 44], [108, 44], [8, 112], [112, 112]].map(([x, y]) => circ(x, y, 5, hi, `stroke="${ec}" stroke-width="2"`) + circ(x, y, 9, ec + "44", NO)).join("");
+    out = `<ellipse cx="${cx}" cy="90" rx="57" ry="68" fill="none" stroke="${ec}" stroke-width="2.4" stroke-dasharray="3 6" opacity=".9"/>` + out + rays + orbs + gem(cx - 14, 86, 3.4) + gem(cx + 14, 86, 3.4);
+  }
+  return { back: aura + wings, front: out };
+}
 const shade = (hex, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.substr(i, 2), 16) * k).toString(16).padStart(2, "0")).join("");
 function figure(k, bare) {
   const f0 = FIGS[k], d = DESIGN[k] || { head: "box", body: "box", arms: "arms", legs: "legs" }, w = f0.wide, cx = 60, tw = 46 * w, sw = 62 * w, info = BY_ID[k] || {};
   const body = d.body || "box";
-  const draw = (f, el) => {
-    const P = { f, d, w, cx, tw, sw };
+  const evo = k.startsWith("evo2_") ? 3 : k.startsWith("evo_") ? 2 : 0;
+  const draw = (f0, el) => {
+    const ec = evo ? ELEMENTS[el].color : "", f = evo ? { ...f0, body: mixHex(f0.body, ec, evo === 3 ? 0.3 : 0.18), armor: mixHex(f0.armor, ec, 0.65), dark: shade(mixHex(f0.dark, ec, 0.3), 0.8), eye: "#ffffff" } : f0;
+    const P = { f, d, w, cx, tw, sw }, kit = evo ? evoKit(k, evo, el, P) : { back: "", front: "" };
     const part = (T, name) => (T[name] ? T[name](P) : "");
     return `<ellipse cx="${cx}" cy="155" rx="${34 * w}" ry="4" fill="#0006"/>
-    ${part(BACK, d.back)}${part(TAIL, d.tail)}${part(LEGS, d.legs || "legs")}
+    ${kit.back}${part(BACK, d.back)}${part(TAIL, d.tail)}${part(LEGS, d.legs || "legs")}
     ${part(BODY, body)}
     ${emblem(el, cx, f.eye, EMBLEM_Y[body] || 75)}
     ${part(ARMS, d.arms || "arms")}
     ${part(HEAD, d.head || "box")}
     ${(d.deco || []).map(n => (DECO[n] ? DECO[n](P) : n === "halo" ? BACK.halo(P) : "")).join("")}
+    ${kit.front}
     ${trimFor(info.rarity, cx, tw, sw, f, body === "cloak" ? 104 : 98)}`;
   };
   if (info.element2) {   // Mega Breakers: the left half is one element and the right half is another
