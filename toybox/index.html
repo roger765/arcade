@@ -1,3 +1,5 @@
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120f1f">
 <title>Toybox Brawl</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -150,6 +152,32 @@ h2 { font-size: clamp(18px, 3.4vw, 34px); text-shadow: 0 .08em 0 #000; }
 #ov.lite { background: #0d0a1833; }
 #ov.lite h1 { animation: floaty 3s ease-in-out infinite; }
 @keyframes floaty { 50% { transform: translateY(-8px); } }
+/* ---- phones and tablets: on-screen controls and roomier menus ---- */
+html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#touch { position: fixed; inset: 0; z-index: 25; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#touch[hidden], #tfs[hidden], #rot[hidden] { display: none; }
+#touch > * { pointer-events: auto; touch-action: none; }
+#stick { position: absolute; left: max(3vmin, env(safe-area-inset-left, 0px)); bottom: max(3vmin, env(safe-area-inset-bottom, 0px)); width: clamp(120px, 30vmin, 200px); aspect-ratio: 1; border-radius: 50%; background: #ffffff18; border: 3px solid #ffffff55; }
+#thumb { position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1; margin: -22% 0 0 -22%; border-radius: 50%; background: #ffffffb0; box-shadow: 0 2px 8px #0008; pointer-events: none; }
+.tb { position: absolute; width: clamp(56px, 14vmin, 92px); aspect-ratio: 1; border-radius: 50%; border: 3px solid #ffffff90; background: #2c2547d9; color: #fff; font-family: var(--display); font-size: clamp(9px, 2.3vmin, 14px); line-height: 1.05; padding: 0; display: flex; align-items: center; justify-content: center; text-align: center; touch-action: none; }
+.tb.on { background: var(--legend); color: #2a1a00; border-color: #fff; }
+#t-sp { right: max(3vmin, env(safe-area-inset-right, 0px)); bottom: max(3vmin, env(safe-area-inset-bottom, 0px)); width: clamp(70px, 18vmin, 112px); background: #8a2e86d9; }
+#t-pu { right: calc(max(3vmin, env(safe-area-inset-right, 0px)) + clamp(78px, 20vmin, 124px)); bottom: max(3vmin, env(safe-area-inset-bottom, 0px)); }
+#t-ki { right: max(3vmin, env(safe-area-inset-right, 0px)); bottom: calc(max(3vmin, env(safe-area-inset-bottom, 0px)) + clamp(78px, 20vmin, 124px)); }
+#t-bl { right: calc(max(3vmin, env(safe-area-inset-right, 0px)) + clamp(66px, 17vmin, 104px)); bottom: calc(max(3vmin, env(safe-area-inset-bottom, 0px)) + clamp(66px, 17vmin, 104px)); background: #1f4f7ad9; }
+#t-use { right: max(3vmin, env(safe-area-inset-right, 0px)); bottom: max(3vmin, env(safe-area-inset-bottom, 0px)); width: clamp(80px, 21vmin, 128px); background: #b8741ad9; font-size: clamp(12px, 3vmin, 20px); }
+.tpill { position: absolute; left: 50%; bottom: max(1.5vmin, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-family: var(--display); font-size: clamp(10px, 2.4vmin, 14px); color: #fff; background: #2c2547d9; border: 2px solid #ffffff70; border-radius: 99px; padding: 8px 16px; touch-action: none; }
+#touch[data-scene="fight"] #t-use, #touch[data-scene="market"] .fb, #touch[data-scene="quest"] .fb, #touch[data-scene="quest"] #t-use { display: none; }
+#touch[data-scene="fight"] .mb { display: none; }
+#tfs { position: fixed; top: max(6px, env(safe-area-inset-top, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); z-index: 26; width: 40px; height: 40px; border-radius: 10px; border: 2px solid #ffffff60; background: #2c2547d9; color: #fff; font-size: 20px; padding: 0; }
+#rot { position: fixed; left: 50%; top: max(6px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 27; background: #ffc93c; color: #2a1a00; font-family: var(--display); font-size: 12px; padding: 8px 12px; border-radius: 12px; display: flex; gap: 10px; align-items: center; max-width: 92vw; }
+#rot button { border: 0; background: #2a1a00; color: #ffc93c; border-radius: 8px; padding: 4px 8px; font-family: var(--display); }
+@media (max-width: 760px), (max-height: 520px) {
+  #ov { padding: 10px max(10px, env(safe-area-inset-left, 0px)) 36px; gap: 10px; }
+  .btn { padding: 12px 16px; min-height: 44px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 8px; }
+  .sub { font-size: 13px; }
+}
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
 
 .advtoast { position: fixed; top: 10px; left: 50%; transform: translate(-50%, -170%); z-index: 40; background: linear-gradient(180deg, #2a2348, #1d1833); border: 3px solid var(--legend); border-radius: 16px; padding: 10px 18px; display: flex; gap: 12px; align-items: center; box-shadow: 0 0 30px #ffc93c66, 0 6px 0 #0008; transition: transform .5s cubic-bezier(.3,1.4,.5,1); pointer-events: none; max-width: min(92vw, 560px); text-align: left; }
@@ -180,6 +208,14 @@ h2 { font-size: clamp(18px, 3.4vw, 34px); text-shadow: 0 .08em 0 #000; }
   <div id="ov"></div>
 </div>
 <canvas id="fx"></canvas>
+<div id="touch" hidden data-scene="">
+  <div id="stick"><div id="thumb"></div></div>
+  <button class="tb fb" id="t-bl" data-k="r">BLOCK</button><button class="tb fb" id="t-pu" data-k="q">PUNCH</button><button class="tb fb" id="t-ki" data-k="e">KICK</button><button class="tb fb" id="t-sp" data-k=" ">SPECIAL</button>
+  <button class="tb mb" id="t-use" data-k="e">USE</button>
+  <button class="tpill" id="t-exit" data-k="escape">✕ EXIT</button>
+</div>
+<button id="tfs" hidden aria-label="Full screen">⛶</button>
+<div id="rot" hidden><span>📱 Turn your phone sideways for a bigger game</span><button>OK</button></div>
 <div id="adv" class="advtoast" aria-live="polite"></div>
 
 <script>
@@ -303,6 +339,19 @@ const EVOLVES = {
   infernox: "Infernowrath",
   voidwisp: "Voidphantom"
 };   // an Evolution Lab warrior turns into a new, stronger fighter (the old one is gone)
+const EVOLVES3 = {
+  gus: "Omegagear Gus",
+  rust: "Ironcastle",
+  coil: "Ultracoil",
+  ink: "Inkpocalypse",
+  ray: "Leviathan Ray",
+  dusk: "Duskwraith",
+  crystal: "Crystalmonarch",
+  puddle: "Puddleflood",
+  halo: "Halo Alpha",
+  stormhawk: "Hurricanehawk",
+  infernox: "Infernolord"
+};   // 1 in 4 warriors evolve a second time (three stages in all)
 const RARITY_UP = { common: "rare", rare: "epic", epic: "legendary" };
 Object.entries(EVOLVES).forEach(([id, name]) => {   // build the evolved fighters from the originals
   const w = WARRIORS.find(x => x.id === id), rarity = RARITY_UP[w.rarity], cap = rarity === "legendary" ? 17 : 13;
@@ -314,6 +363,18 @@ Object.entries(EVOLVES).forEach(([id, name]) => {   // build the evolved fighter
   if (w.look) e.look = "Evolved " + w.name + ": " + w.look;
   WARRIORS.push(e);
 });
+Object.entries(EVOLVES3).forEach(([id, name]) => {   // the third stage, built from the evolved fighter
+  const w = WARRIORS.find(x => x.id === "evo_" + id), rarity = RARITY_UP[w.rarity] || "legendary", cap = rarity === "legendary" ? 17 : 13;
+  let hp = w.hp, dmg = w.dmg;
+  if (hp + dmg < cap && dmg < 8) dmg++;
+  if (hp + dmg < cap && hp < 10) hp++;
+  const e = { ...w, id: "evo2_" + id, name, rarity, hp, dmg, evoFrom: w.id, special: "ULTRA " + w.special.replace(/^SUPER /, ""), does: w.does + " Ultra: 1 more extra Damage." };
+  if (w.fx) e.fx = { ...w.fx, extra: (w.fx.extra || 0) + 1 };
+  if (w.look) e.look = "Ultra evolved " + w.name + ": " + w.look.replace(/^Evolved [^:]*: /, "");
+  WARRIORS.push(e);
+});
+const NEXT_EVO = {};   // which fighter each one turns into
+Object.keys(EVOLVES).forEach(id => { NEXT_EVO[id] = "evo_" + id; if (EVOLVES3[id]) NEXT_EVO["evo_" + id] = "evo2_" + id; });
 const BY_ID = Object.fromEntries(WARRIORS.map(w => [w.id, w]));
 // Mega Breakers have two elements (element and element2): they get both perks and both sets of boosts work against them.
 const hasEl = (w, e) => w.element === e || w.element2 === e;
@@ -737,6 +798,11 @@ Object.keys(EVOLVES).forEach(id => {   // evolved fighters: a bit bigger, one ex
   FIGS["evo_" + id] = { ...FIGS[id], wide: +(FIGS[id].wide + 0.08).toFixed(2) };
   DESIGN["evo_" + id] = { ...d, deco: [...have, ["crown", "halo", "gears"].find(x => !have.includes(x))] };
 });
+Object.keys(EVOLVES3).forEach(id => {   // third stage: bigger again and one more decoration
+  const d = DESIGN["evo_" + id], have = d.deco || [];
+  FIGS["evo2_" + id] = { ...FIGS["evo_" + id], wide: +(FIGS["evo_" + id].wide + 0.1).toFixed(2) };
+  DESIGN["evo2_" + id] = { ...d, deco: [...have, ["crown", "halo", "gears"].find(x => !have.includes(x))].filter(Boolean) };
+});
 delete DESIGN.ashwing_; delete DESIGN.furnace_; delete DESIGN.infernox_;
 
 // Every warrior gets a chest emblem for its element, and rarer ones get extra shiny trim.
@@ -925,6 +991,7 @@ const ADV = [
   { id: "collector", icon: "\u{1F4DA}", name: "Collector", desc: "Own 30 warriors.", warrior: "hoarder", tag: "COLLECT" },
   { id: "evolve1", icon: "\u{1F9EC}", name: "Evolution!", desc: "Evolve a warrior in the Evolution Lab.", coins: 60, tag: "COLLECT", stat: "evolved", goal: 1 },
   { id: "evolve5", icon: "\u{1F98B}", name: "Evolution Expert", desc: "Evolve 5 warriors.", coins: 150, tag: "COLLECT", stat: "evolved", goal: 5 },
+  { id: "evolve3", icon: "\u{1F680}", name: "Ultra Evolution", desc: "Evolve a warrior a second time.", coins: 150, tag: "COLLECT", stat: "evolved2", goal: 1 },
   { id: "complete", icon: "\u{1F31F}", name: "Gotta Have 'Em All", desc: "Own every single warrior.", coins: 1000, tag: "COLLECT" },
   { id: "gambler", icon: "\u{1F3B0}", name: "Gambler", desc: "Open 10 disks.", stat: "disks", goal: 10, coins: 60, tag: "SHOP" },
   { id: "luckyday", icon: "\u{1F340}", name: "Lucky Day", desc: "Get a Legendary warrior from a Mystery or Gold Disk.", coins: 100, tag: "SHOP" },
@@ -977,7 +1044,7 @@ function checkState() {
     for (let i = 1; i <= rankIdx(); i++) award("rank_" + RANKS[i]);
     if (save.coins >= 1000) award("piggy");
     if (save.owned.length >= 30) award("collector");
-    if (WARRIORS.filter(w => !w.evoFrom).every(w => save.owned.includes(w.id) || save.owned.includes("evo_" + w.id))) award("complete");
+    if (WARRIORS.filter(w => !w.evoFrom).every(w => save.owned.includes(w.id) || save.owned.includes("evo_" + w.id) || save.owned.includes("evo2_" + w.id))) award("complete");
     if (WARRIORS.filter(w => w.giant).every(w => save.owned.includes(w.id))) award("giantfan");
     if (QUESTS.every(q => save.quests[q.id])) award("questmaster");
     if (ADV.filter(a => a.silly && a.id !== "quacker" && save.adv[a.id]).length >= 5) award("quacker");
@@ -991,7 +1058,7 @@ function fightEnd(won) {
   if (won && (mode === "cpu" || mode === "giant")) {   // Giant Mode progress: Arena wins with them on your team
     save.stats.teamWins = save.stats.teamWins || {};
     save.stats.evoWins = save.stats.evoWins || {};
-    for (const t of F.teams[0]) if (EVOLVES[t.w.id]) save.stats.evoWins[t.w.id] = (save.stats.evoWins[t.w.id] || 0) + 1;   // counts towards evolving
+    for (const t of F.teams[0]) if (NEXT_EVO[t.w.id]) save.stats.evoWins[t.w.id] = (save.stats.evoWins[t.w.id] || 0) + 1;   // counts towards evolving
     for (const t of F.teams[0]) if (GIANT_FORMS[t.w.id]) { const id = t.w.id; save.stats.teamWins[id] = (save.stats.teamWins[id] || 0) + 1; if (save.stats.teamWins[id] === GM_WINS) award("gm_" + id); }
   }
   if (mode === "2p") { award("tagteam"); return; }
@@ -1167,6 +1234,41 @@ ov.addEventListener("click", e => { const b = e.target.closest("button"); if (b 
 const held = (...ks) => ks.some(k => down.has(k)) ? 1 : 0;
 const tap = (...ks) => ks.some(k => pressed.has(k));
 
+// ===================== TOUCH CONTROLS =====================
+// On-screen stick and buttons for phones and tablets. They press the same keys the keyboard does, so every game mode just works.
+const touchEl = document.getElementById("touch"), stickEl = document.getElementById("stick"), thumbEl = document.getElementById("thumb"), tfs = document.getElementById("tfs"), exitEl = document.getElementById("t-exit"), rot = document.getElementById("rot");
+let touchOn = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window, rotShown = false;
+const tHeld = new Set();
+function tKey(key, on) {
+  if (on && !tHeld.has(key)) { tHeld.add(key); dispatchEvent(new KeyboardEvent("keydown", { key })); }
+  else if (!on && tHeld.has(key)) { tHeld.delete(key); dispatchEvent(new KeyboardEvent("keyup", { key })); }
+}
+let stickId = null;
+function stickMove(e) {
+  const r = stickEl.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), d = Math.hypot(dx, dy) || 1, k = d > R ? R / d : 1, th = R * 0.3;
+  thumbEl.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  tKey("a", dx < -th); tKey("d", dx > th); tKey("w", dy < -th); tKey("s", dy > th);
+}
+const stickEnd = e => { if (e.pointerId !== stickId) return; stickId = null; thumbEl.style.transform = ""; ["a", "d", "w", "s"].forEach(k => tKey(k, false)); };
+stickEl.addEventListener("pointerdown", e => { stickId = e.pointerId; try { stickEl.setPointerCapture(e.pointerId); } catch (x) {} stickMove(e); e.preventDefault(); });
+stickEl.addEventListener("pointermove", e => { if (e.pointerId === stickId) stickMove(e); });
+stickEl.addEventListener("pointerup", stickEnd); stickEl.addEventListener("pointercancel", stickEnd);
+touchEl.querySelectorAll("[data-k]").forEach(b => {
+  const k = b.dataset.k, off = e => { b.classList.remove("on"); tKey(k, false); };
+  b.addEventListener("pointerdown", e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add("on"); tKey(k, true); });
+  b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("lostpointercapture", off);
+});
+tfs.addEventListener("click", () => toggleFullscreen());
+rot.querySelector("button").addEventListener("click", () => { rot.hidden = true; rotShown = true; });
+addEventListener("pointerdown", e => { if (e.pointerType === "touch") touchOn = true; });
+addEventListener("keydown", e => { if (e.isTrusted) touchOn = false; });   // a real keyboard was used: hide the on-screen controls until the next touch
+setInterval(() => {
+  const play = touchOn && ov.hidden && ["fight", "quest", "market"].includes(scene);
+  touchEl.hidden = !play; touchEl.dataset.scene = scene; tfs.hidden = !touchOn || play || !!document.fullscreenElement; exitEl.textContent = scene === "market" ? "\u2630 MENU" : "\u2715 EXIT";
+  if (!play) { ["a", "d", "w", "s", "q", "e", "r", " ", "escape"].forEach(k => tKey(k, false)); thumbEl.style.transform = ""; }
+  rot.hidden = !(touchOn && !rotShown && innerHeight > innerWidth * 1.1);
+}, 120);
+
 // ===================== SCREENS =====================
 const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
 // The world is always 540 tall; its width follows the window's shape so the game fills the screen.
@@ -1195,6 +1297,7 @@ function toggleFullscreen() {
   const st = document.getElementById("stage");
   try {
     const p = document.fullscreenElement ? document.exitFullscreen() : st.requestFullscreen();
+    if (p && p.then) p.then(() => { try { screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }, () => {});
     if (p && p.catch) p.catch(() => {});
   } catch (e) {}
   cv.focus();
@@ -2930,24 +3033,27 @@ function drawDash() {
 let Mk = null;
 // ===================== EVOLUTION LAB =====================
 // Feed a warrior candies to reach Level 5, win Arena fights with it, pay coins, and it evolves into a new, stronger fighter.
-const EVO_WINS = 10, EVO_MAX_LV = 5, CANDY_PRICE = 30, EVO_COST = { rare: 150, epic: 250, legendary: 400 };
+// 1 in 4 warriors can evolve a second time (their evolved fighter needs 15 wins and more coins).
+const EVO_MAX_LV = 5, CANDY_PRICE = 30, EVO_COST = { rare: 150, epic: 250, legendary: 400 }, EVO_COST2 = { rare: 250, epic: 400, legendary: 600 };
 const lvOf = id => (save.lv && save.lv[id]) || 1;
 const evoWinsOf = id => (save.stats.evoWins && save.stats.evoWins[id]) || 0;
+const winsNeed = id => id.startsWith("evo_") ? 15 : 10;
+const evoCost = id => (id.startsWith("evo_") ? EVO_COST2 : EVO_COST)[BY_ID[NEXT_EVO[id]].rarity];
 function evoLab(note = "") {
-  const mine = save.owned.filter(id => EVOLVES[id]), candy = save.candy || 0;
+  const mine = save.owned.filter(id => NEXT_EVO[id]), candy = save.candy || 0;
   const row = id => {
-    const w = BY_ID[id], e = BY_ID["evo_" + id], lv = lvOf(id), wins = Math.min(EVO_WINS, evoWinsOf(id)), cost = EVO_COST[e.rarity];
+    const w = BY_ID[id], e = BY_ID[NEXT_EVO[id]], lv = lvOf(id), need = winsNeed(id), wins = Math.min(need, evoWinsOf(id)), cost = evoCost(id);
     const ok = (yes, text) => `<div style="color:${yes ? "#7dff9a" : "#ffb3b3"}">${yes ? "✅" : "⬜"} ${text}</div>`;
-    const ready = lv >= EVO_MAX_LV && wins >= EVO_WINS && save.coins >= cost;
+    const ready = lv >= EVO_MAX_LV && wins >= need && save.coins >= cost;
     return `<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;background:#1a1730;border:1px solid #fff2;border-radius:16px;padding:12px;margin:10px 0">
       <div style="width:200px">${cardHTML(w)}</div><div style="font-size:42px">➡️</div><div style="width:200px">${cardHTML(e)}</div>
-      <div style="min-width:230px;text-align:left"><b>${w.name} ➡️ ${e.name}</b>
+      <div style="min-width:230px;text-align:left"><b>${w.name} ➡️ ${e.name}</b>${id.startsWith("evo_") ? `<div style="color:#ffc93c">⭐ Second evolution!</div>` : ""}
         ${ok(lv >= EVO_MAX_LV, `Level ${lv} / ${EVO_MAX_LV} ${"★".repeat(lv)}${"☆".repeat(EVO_MAX_LV - lv)}`)}
-        ${ok(wins >= EVO_WINS, `Arena wins with it: ${wins} / ${EVO_WINS}`)}
+        ${ok(wins >= need, `Arena wins with it: ${wins} / ${need}`)}
         ${ok(save.coins >= cost, `${cost} coins`)}
         <div class="row" style="margin-top:8px"><button class="btn alt" data-candy="${id}" ${lv >= EVO_MAX_LV || !candy ? "disabled" : ""}>${lv >= EVO_MAX_LV ? "MAX LEVEL" : `Feed a candy \u{1F36C}`}</button><button class="btn" data-evo="${id}" ${ready ? "" : "disabled"}>EVOLVE!</button></div></div></div>`;
   };
-  overlay(`<h2>\u{1F9EC} Evolution Lab</h2><p class="sub">To evolve, a warrior needs <b>Level ${EVO_MAX_LV}</b> (feed it candies), <b>${EVO_WINS} Arena wins</b> and some coins. It turns into a brand new, stronger fighter and the old one is gone. About half of the warriors can evolve.</p>
+  overlay(`<h2>\u{1F9EC} Evolution Lab</h2><p class="sub">To evolve, a warrior needs <b>Level ${EVO_MAX_LV}</b> (feed it candies), <b>10 Arena wins</b> and some coins. It turns into a brand new, stronger fighter and the old one is gone. About half of the warriors can evolve, and 1 in 4 can evolve a <b>second time</b> (15 wins and more coins).</p>
     <div class="topbar"><div class="row"><button class="btn alt" id="mkt">\u{1F6B6} Back to the market</button><button class="btn" id="buy" ${save.coins >= CANDY_PRICE ? "" : "disabled"}>Buy a candy \u{1F36C} (${CANDY_PRICE} coins)</button></div></div>
     <div class="bank"><span class="coinchip"></span><b>${save.coins}</b> coins · \u{1F36C} <b>${candy}</b> candies</div>
     <p class="sub note">${note}</p>
@@ -2962,8 +3068,8 @@ function evoLab(note = "") {
   ov.querySelectorAll("[data-evo]").forEach(b => b.onclick = () => doEvolve(b.dataset.evo));
 }
 function doEvolve(id) {
-  const w = BY_ID[id], e = BY_ID["evo_" + id], cost = EVO_COST[e.rarity];
-  if (lvOf(id) < EVO_MAX_LV || evoWinsOf(id) < EVO_WINS || save.coins < cost || !save.owned.includes(id)) return;
+  const w = BY_ID[id], e = BY_ID[NEXT_EVO[id]], cost = evoCost(id);
+  if (lvOf(id) < EVO_MAX_LV || evoWinsOf(id) < winsNeed(id) || save.coins < cost || !save.owned.includes(id)) return;
   save.coins -= cost;
   save.owned = save.owned.map(x => x === id ? e.id : x);
   save.team = save.team.map(x => x === id ? e.id : x);
@@ -2971,8 +3077,9 @@ function doEvolve(id) {
   if (save.giantMode) delete save.giantMode[id];
   const wanted = save.team.slice(); fixTeam(); bump("evolved");
   const dropped = wanted.filter(x => !save.team.includes(x));   // anyone who no longer fits under the 15 point limit
+  if (e.id.startsWith("evo2_")) bump("evolved2");
   persist(); Sound.music(null); Sound.win(); confetti(["#ffffff", "#ffc93c", "#ff5ad8"], 220);
-  overlay(`<h1 style="font-size:clamp(28px,5vw,56px)">EVOLVED!</h1><div class="toast" style="color:#ffc93c">${w.name} became ${e.name}!</div>
+  overlay(`<h1 style="font-size:clamp(28px,5vw,56px)">${e.id.startsWith("evo2_") ? "ULTRA EVOLVED!" : "EVOLVED!"}</h1><div class="toast" style="color:#ffc93c">${w.name} became ${e.name}!</div>
     ${cardHTML(e, "big reveal")}
     ${dropped.length ? `<p class="sub note">${e.name} is worth ${ptsBase(e)} points, so ${dropped.map(x => BY_ID[x].name).join(" and ")} moved to the bench to keep your team under ${POINTS_CAP} points. Change your team in the Team Tent.</p>` : ""}
     <div class="row"><button class="btn" id="ok">Evolution Lab</button><button class="btn alt" id="mkt">\u{1F6B6} Back to the market</button></div>`);
@@ -3102,7 +3209,7 @@ function drawMarket() {
   ctx.fillStyle = "#120f1fcc"; mkRound(20, 12, W - 40, 50, 12); ctx.fill();
   ctx.textAlign = "left"; ctx.font = "22px Bungee, sans-serif"; ctx.fillStyle = "#ffc93c"; ctx.fillText("BRAWL MART", 40, 46);
   ctx.textAlign = "right"; ctx.font = "800 18px Nunito, sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText(`${save.coins} coins  ·  Rank ${rankName(rankIdx())}`, W - 40, 44);
-  ctx.textAlign = "center"; ctx.font = "800 16px Nunito, sans-serif"; ctx.fillStyle = "#a59fc4"; ctx.fillText("WASD or arrows to walk  ·  E to use a stall or brawl  ·  Esc for the shop menu", W / 2, H - 8);
+  ctx.textAlign = "center"; ctx.font = "800 16px Nunito, sans-serif"; ctx.fillStyle = "#a59fc4"; ctx.fillText(touchOn ? "" : "WASD or arrows to walk  ·  E to use a stall or brawl  ·  Esc for the shop menu", W / 2, H - 8);
   if (Mk.near) { const t = Mk.near, label = t.kind === "stall" ? t.s.name : (t.n.cool > 0 ? "Resting..." : "STREET BRAWL"); ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.font = "800 22px Nunito, sans-serif"; ctx.fillText(`PRESS E  \u00B7  ${label}`, W / 2, 44); }
   ctx.font = "22px Bungee, Impact, sans-serif"; ctx.lineWidth = 5;
   for (const p of Mk.pops) { ctx.globalAlpha = Math.max(0, 1 - p.t / 70); ctx.strokeStyle = "#000"; ctx.strokeText(p.text, p.x, p.y - p.t * 0.6); ctx.fillStyle = p.c; ctx.fillText(p.text, p.x, p.y - p.t * 0.6); }
